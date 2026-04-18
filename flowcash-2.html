@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="FlowCash"/>
+<meta name="theme-color" content="#0a0a0f"/>
+<title>FlowCash</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;background:#0a0a0f;color:#e2e8f0;font-family:'DM Sans',sans-serif;overscroll-behavior:none;}
+::-webkit-scrollbar{display:none;}
+#app{max-width:480px;margin:0 auto;padding:16px 16px 120px;min-height:100vh;padding-top:calc(16px + env(safe-area-inset-top));}
+.logo{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;background:linear-gradient(135deg,#22c55e,#84cc16);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.logo-sub{font-size:10px;color:#475569;margin-top:1px;}
+.label-xs{font-size:10px;letter-spacing:2px;text-transform:uppercase;}
+.balance-card{padding:20px;margin-bottom:12px;background:linear-gradient(135deg,#13131a,#161620);position:relative;overflow:hidden;border-radius:16px;border:1px solid #1e1e2e;}
+.balance-card::before{content:'';position:absolute;top:-30px;right:-30px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,rgba(34,197,94,.07),transparent 70%);pointer-events:none;}
+.balance-amt{font-family:'Syne',sans-serif;font-size:32px;font-weight:800;letter-spacing:-1px;line-height:1;margin:5px 0 3px;}
+.bar-track{background:#1e1e2e;border-radius:4px;height:3px;margin-top:12px;overflow:hidden;}
+.bar-fill{height:100%;background:linear-gradient(90deg,#22c55e,#84cc16);border-radius:4px;transition:width .5s ease;}
+.metrics{display:flex;gap:8px;margin-bottom:12px;}
+.metric{flex:1;padding:11px;border-radius:12px;border:1px solid #1e1e2e;}
+.metric.inc{background:linear-gradient(135deg,#0f1f14,#0d1a10);}
+.metric.exp{background:linear-gradient(135deg,#1f0f0f,#1a0d0d);}
+.metric.loan-out{background:linear-gradient(135deg,#1a0f0f,#1f1008);}
+.metric.loan-in{background:linear-gradient(135deg,#0f0f1f,#0d0d1a);}
+.metric-amt{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin:4px 0 2px;}
+/* Nav */
+.nav{display:flex;gap:0;background:#0d0d14;border-radius:12px;padding:3px;border:1px solid #1e1e2e;margin-bottom:12px;overflow-x:auto;}
+.nav-btn{flex:1;min-width:60px;border:none;background:transparent;color:#64748b;font-family:'DM Sans',sans-serif;font-weight:500;font-size:11px;padding:7px 4px;border-radius:8px;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.nav-btn.active{background:#1e1e2e;color:#e2e8f0;}
+/* Header */
+.header-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;}
+input[type=date]{background:#13131a;border:1px solid #1e1e2e;color:#94a3b8;border-radius:8px;padding:5px 8px;font-size:11px;font-family:'DM Sans',sans-serif;outline:none;-webkit-appearance:none;}
+/* Entries */
+.entry-list{display:flex;flex-direction:column;gap:7px;}
+.entry-row{display:flex;align-items:center;gap:9px;padding:10px 11px;border-radius:11px;background:#0d0d14;border:1px solid #1a1a28;}
+.cat-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.entry-name{font-size:13px;font-weight:500;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.entry-meta{font-size:10px;color:#334155;margin-top:1px;}
+.entry-amt{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;flex-shrink:0;}
+.del-btn{background:transparent;border:none;color:#2d2d45;font-size:17px;cursor:pointer;padding:2px 5px;border-radius:5px;line-height:1;}
+.del-btn:active{color:#ef4444;background:rgba(239,68,68,.12);}
+.empty{padding:36px 20px;text-align:center;background:#13131a;border:1px solid #1e1e2e;border-radius:16px;}
+/* Form */
+.form-card{padding:16px;margin-top:10px;background:#13131a;border:1px solid #1e1e2e;border-radius:16px;}
+.type-toggle{display:flex;background:#0d0d14;border-radius:10px;padding:3px;border:1px solid #1e1e2e;margin-bottom:10px;}
+.type-btn{flex:1;border:none;border-radius:7px;padding:8px;font-family:'DM Sans',sans-serif;font-weight:600;font-size:12px;cursor:pointer;background:transparent;color:#64748b;transition:all .2s;}
+.type-btn.inc-on{background:rgba(34,197,94,.15);color:#22c55e;}
+.type-btn.exp-on{background:rgba(239,68,68,.15);color:#ef4444;}
+.row2{display:flex;gap:7px;margin-bottom:8px;}
+.input-wrap{position:relative;flex:1;}
+.input-prefix{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:#475569;font-size:14px;font-weight:600;}
+.inp{background:#0d0d14;border:1px solid #1e1e2e;color:#e2e8f0;border-radius:10px;padding:10px 11px;font-family:'DM Sans',sans-serif;font-size:14px;width:100%;outline:none;transition:border .2s;-webkit-appearance:none;}
+.inp:focus{border-color:#22c55e;}
+.inp.padded{padding-left:28px;}
+select.inp{cursor:pointer;}
+.form-btns{display:flex;gap:7px;margin-top:10px;}
+.btn-add{flex:1;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;border:none;border-radius:10px;padding:11px;font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;cursor:pointer;}
+.btn-add:active{opacity:.85;}
+.btn-cancel{background:transparent;color:#94a3b8;border:1px solid #1e1e2e;border-radius:10px;padding:11px 16px;font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;}
+/* Loan form extras */
+.loan-type-toggle{display:flex;background:#0d0d14;border-radius:10px;padding:3px;border:1px solid #1e1e2e;margin-bottom:10px;}
+.loan-type-btn{flex:1;border:none;border-radius:7px;padding:8px;font-family:'DM Sans',sans-serif;font-weight:600;font-size:12px;cursor:pointer;background:transparent;color:#64748b;transition:all .2s;}
+.loan-type-btn.give-on{background:rgba(239,68,68,.15);color:#ef4444;}
+.loan-type-btn.take-on{background:rgba(99,102,241,.15);color:#818cf8;}
+/* Loan list */
+.loan-row{display:flex;align-items:flex-start;gap:9px;padding:11px 12px;border-radius:11px;background:#0d0d14;border:1px solid #1a1a28;margin-bottom:7px;}
+.loan-badge{font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:2px 7px;border-radius:20px;flex-shrink:0;margin-top:2px;}
+.lb-give{background:rgba(239,68,68,.15);color:#ef4444;}
+.lb-take{background:rgba(99,102,241,.15);color:#818cf8;}
+.lb-done{background:rgba(34,197,94,.12);color:#22c55e;}
+.loan-person{font-size:13px;font-weight:500;color:#e2e8f0;}
+.loan-note{font-size:10px;color:#334155;margin-top:1px;}
+.loan-due{font-size:10px;color:#f59e0b;margin-top:1px;}
+.loan-amt{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;flex-shrink:0;}
+.loan-actions{display:flex;gap:4px;flex-shrink:0;align-items:center;margin-top:1px;}
+.ret-btn{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);color:#22c55e;font-size:10px;border-radius:6px;padding:3px 7px;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap;}
+.ret-btn:active{background:rgba(34,197,94,.25);}
+.loan-del-btn{background:transparent;border:none;color:#2d2d45;font-size:16px;cursor:pointer;padding:2px 4px;line-height:1;}
+.loan-del-btn:active{color:#ef4444;}
+.loan-summary{display:flex;gap:8px;margin-bottom:12px;}
+.loan-sum{flex:1;padding:12px;border-radius:12px;border:1px solid #1e1e2e;}
+.loan-sum.give{background:linear-gradient(135deg,#1f0f0f,#1a0d0d);}
+.loan-sum.take{background:linear-gradient(135deg,#0f0f1f,#0d0d1a);}
+.section-label{font-size:10px;color:#475569;letter-spacing:2px;text-transform:uppercase;margin:12px 0 8px;}
+/* Charts */
+.chart-card{padding:14px;margin-bottom:10px;background:#13131a;border:1px solid #1e1e2e;border-radius:16px;}
+.chart-title{font-size:10px;color:#475569;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:12px;}
+.legend{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;}
+.legend-item{display:flex;align-items:center;gap:4px;font-size:10px;color:#94a3b8;}
+.legend-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.week-totals{display:flex;gap:8px;margin-top:8px;}
+.week-total{flex:1;padding:11px 12px;border-radius:11px;border:1px solid #1e1e2e;background:#0d0d14;}
+/* Sync */
+.sync-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.sync-pill{display:flex;align-items:center;gap:5px;padding:5px 10px;background:#0d0d14;border:1px solid #1e1e2e;border-radius:8px;font-size:10px;color:#475569;}
+.sync-dot{width:5px;height:5px;border-radius:50%;background:#22c55e;}
+.sync-dot.busy{background:#f59e0b;animation:pulse 1s infinite;}
+.sync-dot.err{background:#ef4444;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+.user-pill{display:flex;align-items:center;gap:6px;}
+.user-name{font-size:11px;color:#64748b;}
+.btn-so{background:transparent;border:1px solid #1e1e2e;color:#475569;border-radius:7px;padding:4px 8px;font-size:10px;font-family:'DM Sans',sans-serif;cursor:pointer;}
+/* FAB */
+.fab-wrap{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:calc(100% - 32px);max-width:448px;z-index:99;}
+.fab{width:100%;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;border:none;border-radius:13px;padding:14px;font-family:'DM Sans',sans-serif;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 6px 24px rgba(34,197,94,.35);}
+.fab:active{transform:scale(.97);}
+/* Login */
+#loginScreen{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:40px 20px;text-align:center;padding-top:env(safe-area-inset-top);}
+.login-logo{font-family:'Syne',sans-serif;font-size:32px;font-weight:800;background:linear-gradient(135deg,#22c55e,#84cc16);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px;}
+.login-card{background:#13131a;border:1px solid #1e1e2e;border-radius:20px;padding:24px;width:100%;max-width:340px;margin:18px 0 14px;}
+.btn-google{width:100%;background:#fff;color:#1a1a1a;border:none;border-radius:12px;padding:13px 20px;font-family:'DM Sans',sans-serif;font-weight:600;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 2px 12px rgba(0,0,0,.3);}
+.btn-google:active{transform:scale(.97);}
+.btn-local{width:100%;max-width:340px;background:transparent;color:#475569;border:1px solid #1e1e2e;border-radius:12px;padding:12px;font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;margin-top:8px;}
+.f-row{display:flex;align-items:center;gap:8px;font-size:12px;color:#64748b;text-align:left;margin-bottom:9px;}
+.f-dot{width:5px;height:5px;border-radius:50%;background:#22c55e;flex-shrink:0;}
+/* Loading */
+#loadingScreen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:16px;}
+.spin{width:28px;height:28px;border:2px solid #1e1e2e;border-top-color:#22c55e;border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.fade-up{animation:fadeUp .25s ease forwards;}
+</style>
+</head>
+<body>
+
+<div id="loadingScreen">
+  <div style="font-family:'Syne',sans-serif;font-size:26px;font-weight:800;background:linear-gradient(135deg,#22c55e,#84cc16);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">FLOWCASH</div>
+  <div class="spin"></div>
+</div>
+
+<div id="loginScreen">
+  <div class="login-logo">FLOWCASH</div>
+  <div style="font-size:12px;color:#475569;margin-bottom:4px;">Daily finance tracker in ৳ Taka</div>
+  <div class="login-card">
+    <div style="font-size:26px;margin-bottom:12px;">💰</div>
+    <div style="font-family:'Syne',sans-serif;font-size:17px;font-weight:700;margin-bottom:6px;">Sign in with Google</div>
+    <div style="font-size:12px;color:#475569;line-height:1.7;margin-bottom:16px;">Transactions save to your Google Sheet and sync across all devices.</div>
+    <div class="f-row"><div class="f-dot"></div>Auto-saves to Google Sheets</div>
+    <div class="f-row"><div class="f-dot"></div>Income, Expense &amp; Loan tracking</div>
+    <div class="f-row"><div class="f-dot"></div>Charts &amp; weekly summaries</div>
+    <div class="f-row" style="margin-bottom:18px;"><div class="f-dot"></div>Works on any device in ৳ Taka</div>
+    <button class="btn-google" onclick="signInGoogle()">
+      <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+      Continue with Google
+    </button>
+  </div>
+  <button class="btn-local" onclick="useLocal()">Use without Google (local only)</button>
+  <div style="font-size:10px;color:#1e2e1e;margin-top:14px;max-width:280px;line-height:1.7;">Your data lives only in your own Google account.</div>
+</div>
+
+<div id="mainApp" style="display:none;">
+<div id="app">
+  <div class="header-row">
+    <div><div class="logo">FLOWCASH</div><div class="logo-sub">Daily Finance</div></div>
+    <div class="user-pill">
+      <div class="user-name" id="uName"></div>
+      <button class="btn-so" onclick="signOut()">Sign out</button>
+    </div>
+  </div>
+
+  <div class="sync-row">
+    <input type="date" id="datePicker"/>
+    <div class="sync-pill"><div class="sync-dot" id="sDot"></div><span id="sTxt">Ready</span></div>
+  </div>
+
+  <!-- Balance -->
+  <div class="balance-card">
+    <div class="label-xs" style="color:#475569">Net Balance</div>
+    <div class="balance-amt" id="balAmt">৳0</div>
+    <div style="font-size:10px;color:#334155" id="balDate"></div>
+    <div class="bar-track"><div class="bar-fill" id="balBar" style="width:0%"></div></div>
+  </div>
+
+  <!-- Metrics row 1 -->
+  <div class="metrics">
+    <div class="metric inc">
+      <div class="label-xs" style="color:#16a34a">↑ Income</div>
+      <div class="metric-amt" style="color:#22c55e" id="incAmt">৳0</div>
+      <div style="font-size:9px;color:#1a3d20" id="incCnt">0 entries</div>
+    </div>
+    <div class="metric exp">
+      <div class="label-xs" style="color:#dc2626">↓ Expense</div>
+      <div class="metric-amt" style="color:#ef4444" id="expAmt">৳0</div>
+      <div style="font-size:9px;color:#3d1a1a" id="expCnt">0 entries</div>
+    </div>
+  </div>
+  <!-- Metrics row 2: Loans -->
+  <div class="metrics">
+    <div class="metric loan-out">
+      <div class="label-xs" style="color:#f97316">→ I Lent</div>
+      <div class="metric-amt" style="color:#f97316" id="lentAmt">৳0</div>
+      <div style="font-size:9px;color:#3d1f0a" id="lentCnt">0 active</div>
+    </div>
+    <div class="metric loan-in">
+      <div class="label-xs" style="color:#818cf8">← I Owe</div>
+      <div class="metric-amt" style="color:#818cf8" id="oweAmt">৳0</div>
+      <div style="font-size:9px;color:#0f0f3d" id="oweCnt">0 active</div>
+    </div>
+  </div>
+
+  <!-- Nav -->
+  <div class="nav">
+    <button class="nav-btn active" onclick="switchTab('entries')">📋 Entries</button>
+    <button class="nav-btn" onclick="switchTab('loans')">🤝 Loans</button>
+    <button class="nav-btn" onclick="switchTab('charts')">📊 Charts</button>
+    <button class="nav-btn" onclick="switchTab('week')">📅 Week</button>
+  </div>
+
+  <!-- Entries Tab -->
+  <div id="tab-entries" class="fade-up"><div id="entryList"></div></div>
+
+  <!-- Loans Tab -->
+  <div id="tab-loans" style="display:none" class="fade-up">
+    <div id="loanSummary" style="display:none">
+      <div class="loan-summary">
+        <div class="loan-sum give">
+          <div class="label-xs" style="color:#f97316;margin-bottom:4px">Total I Lent</div>
+          <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:#f97316" id="lSumGive">৳0</div>
+          <div style="font-size:9px;color:#3d1f0a;margin-top:2px" id="lSumGiveCnt"></div>
+        </div>
+        <div class="loan-sum take">
+          <div class="label-xs" style="color:#818cf8;margin-bottom:4px">Total I Owe</div>
+          <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:#818cf8" id="lSumTake">৳0</div>
+          <div style="font-size:9px;color:#1a1a4d;margin-top:2px" id="lSumTakeCnt"></div>
+        </div>
+      </div>
+    </div>
+    <div id="activeLoanSection">
+      <div class="section-label">Active Loans</div>
+      <div id="activeLoanList"></div>
+    </div>
+    <div id="doneLoanSection" style="display:none">
+      <div class="section-label">Returned / Settled</div>
+      <div id="doneLoanList"></div>
+    </div>
+  </div>
+
+  <!-- Charts Tab -->
+  <div id="tab-charts" style="display:none">
+    <div class="chart-card" id="expCard">
+      <div class="chart-title">Expense Breakdown</div>
+      <div style="position:relative;height:185px"><canvas id="expPie"></canvas></div>
+      <div class="legend" id="expLeg"></div>
+    </div>
+    <div class="chart-card" id="incCard">
+      <div class="chart-title">Income Sources</div>
+      <div style="position:relative;height:175px"><canvas id="incPie"></canvas></div>
+      <div class="legend" id="incLeg"></div>
+    </div>
+    <div id="noChart" style="display:none;text-align:center;padding:36px;color:#334155;font-size:13px;background:#13131a;border:1px solid #1e1e2e;border-radius:16px;">
+      <div style="font-size:30px;margin-bottom:10px">📊</div>Add entries to see charts
+    </div>
+  </div>
+
+  <!-- Week Tab -->
+  <div id="tab-week" style="display:none">
+    <div class="chart-card">
+      <div class="chart-title">Last 7 Days</div>
+      <div style="position:relative;height:200px"><canvas id="weekBar"></canvas></div>
+    </div>
+    <div class="week-totals">
+      <div class="week-total">
+        <div class="label-xs" style="color:#16a34a;margin-bottom:3px">7d Income</div>
+        <div style="font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:#22c55e" id="w7i">৳0</div>
+      </div>
+      <div class="week-total">
+        <div class="label-xs" style="color:#dc2626;margin-bottom:3px">7d Expense</div>
+        <div style="font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:#ef4444" id="w7e">৳0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Transaction Form -->
+  <div class="form-card" id="formCard" style="display:none">
+    <div style="font-size:12px;font-weight:600;color:#94a3b8;margin-bottom:12px">New Transaction</div>
+    <div class="type-toggle">
+      <button class="type-btn" id="btnI" onclick="setType('income')">↑ Income</button>
+      <button class="type-btn exp-on" id="btnE" onclick="setType('expense')">↓ Expense</button>
+    </div>
+    <div class="row2">
+      <div class="input-wrap">
+        <span class="input-prefix">৳</span>
+        <input class="inp padded" type="number" inputmode="decimal" placeholder="0.00" id="amtInp"/>
+      </div>
+      <select class="inp" id="catSel" style="flex:1"></select>
+    </div>
+    <input class="inp" type="text" placeholder="Description (optional)" id="descInp"/>
+    <div class="form-btns">
+      <button class="btn-add" id="addBtn" onclick="addEntry()">Add Entry</button>
+      <button class="btn-cancel" onclick="hideForm()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Loan Form -->
+  <div class="form-card" id="loanForm" style="display:none">
+    <div style="font-size:12px;font-weight:600;color:#94a3b8;margin-bottom:12px">New Loan</div>
+    <div class="loan-type-toggle">
+      <button class="loan-type-btn give-on" id="lBtnG" onclick="setLoanType('give')">→ I Lent Money</button>
+      <button class="loan-type-btn" id="lBtnT" onclick="setLoanType('take')">← I Borrowed</button>
+    </div>
+    <input class="inp" type="text" placeholder="Person's name *" id="lPerson" style="margin-bottom:8px"/>
+    <div class="row2">
+      <div class="input-wrap">
+        <span class="input-prefix">৳</span>
+        <input class="inp padded" type="number" inputmode="decimal" placeholder="Amount *" id="lAmt"/>
+      </div>
+      <input class="inp" type="date" id="lDue" style="flex:1"/>
+    </div>
+    <input class="inp" type="text" placeholder="Note (optional)" id="lNote" style="margin-bottom:0"/>
+    <div class="form-btns">
+      <button class="btn-add" id="lAddBtn" onclick="addLoan()" style="background:linear-gradient(135deg,#f97316,#ea580c);">Add Loan</button>
+      <button class="btn-cancel" onclick="hideLoanForm()">Cancel</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="fab-wrap" id="fabWrap" style="display:none">
+  <button class="fab" id="mainFab" onclick="onFab()">+ Add Transaction</button>
+</div>
+
+<script>
+const ICATS=["Salary","Freelance","Investment","Gift","Bonus","Other Income"];
+const ECATS=["Food","Transport","Housing","Health","Shopping","Entertainment","Utilities","Education","Other"];
+const CLR={Food:"#f97316",Transport:"#3b82f6",Housing:"#8b5cf6",Health:"#ec4899",Shopping:"#f59e0b",Entertainment:"#06b6d4",Utilities:"#10b981",Education:"#6366f1",Other:"#94a3b8",Salary:"#22c55e",Freelance:"#84cc16",Investment:"#14b8a6",Gift:"#e879f9",Bonus:"#fbbf24","Other Income":"#64748b"};
+
+const CLIENT_ID="YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com";
+const SCOPES="https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file profile email";
+
+let token=null,sheetId=null,entries=[],loans=[],selDay=td(),curType="expense",curLoanType="give",activeTab="entries";
+let cExp,cInc,cWeek,syncMode="local";
+
+const ls={g:k=>{try{return JSON.parse(localStorage.getItem(k));}catch{return null;}},s:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}},d:k=>{try{localStorage.removeItem(k);}catch{}}};
+
+function td(){return new Date().toISOString().slice(0,10);}
+function fmt(n){return"৳"+(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtT(iso){return new Date(iso).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});}
+function fmtDate(d){if(!d)return"";const p=d.split("-");return p[2]+"/"+p[1]+"/"+p[0];}
+function ss(state,txt){const d=document.getElementById("sDot"),t=document.getElementById("sTxt");if(!d)return;d.className="sync-dot"+(state==="busy"?" busy":state==="err"?" err":"");t.textContent=txt;}
+
+window.addEventListener("load",async()=>{
+  const hash=window.location.hash;
+  if(hash.includes("access_token")){
+    const p=new URLSearchParams(hash.slice(1));
+    token=p.get("access_token");ls.s("fc_tok",token);
+    history.replaceState({},document.title,location.pathname);
+  } else {token=ls.g("fc_tok");}
+  syncMode=ls.g("fc_mode")||"local";
+  sheetId=ls.g("fc_sid");
+  if(token){const ok=await checkToken();if(ok){await bootApp();}else{token=null;ls.d("fc_tok");showLogin();}}
+  else if(syncMode==="local"){bootLocal();}
+  else{showLogin();}
+});
+
+async function checkToken(){try{const r=await fetch("https://www.googleapis.com/oauth2/v3/tokeninfo?access_token="+token);return r.ok;}catch{return false;}}
+
+function showLogin(){document.getElementById("loadingScreen").style.display="none";document.getElementById("loginScreen").style.display="flex";}
+
+function signInGoogle(){
+  if(!CLIENT_ID||CLIENT_ID.includes("YOUR_GOOGLE")){showGuide();return;}
+  const uri=location.href.split("#")[0].split("?")[0];
+  location.href=`https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(CLIENT_ID)}&redirect_uri=${encodeURIComponent(uri)}&response_type=token&scope=${encodeURIComponent(SCOPES)}&prompt=select_account`;
+}
+
+function showGuide(){
+  document.body.innerHTML=`<div style="max-width:420px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 18px 40px;font-family:'DM Sans',sans-serif;background:#0a0a0f;min-height:100vh;color:#e2e8f0;">
+  <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;background:linear-gradient(135deg,#22c55e,#84cc16);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:20px;">FLOWCASH Setup</div>
+  ${gs(1,"Google Cloud Console","Go to <b style='color:#22c55e'>console.cloud.google.com</b> → Create project 'FlowCash' → Enable <b>Google Sheets API</b> + <b>Google Drive API</b>")}
+  ${gs(2,"Create OAuth Client ID","APIs & Services → Credentials → OAuth 2.0 Client ID → Web App → Add your file URL as redirect URI → Copy <b>Client ID</b>")}
+  ${gs(3,"Edit this file","Open <code style='color:#84cc16;background:#0d0d14;padding:1px 5px;border-radius:3px'>flowcash.html</code> in a text editor → Replace <code style='color:#ef4444;background:#0d0d14;padding:1px 4px;border-radius:3px;font-size:11px'>YOUR_GOOGLE_CLIENT_ID</code> with your real Client ID")}
+  <div style="background:linear-gradient(135deg,#0f1f14,#0d1a10);border:1px solid #1e2e1a;border-radius:14px;padding:18px;margin-bottom:16px;">
+    <div style="font-size:13px;font-weight:600;color:#22c55e;margin-bottom:6px;">Skip — Use Local Storage</div>
+    <div style="font-size:12px;color:#64748b;margin-bottom:12px;line-height:1.6;">Data stays on this device only. No sync.</div>
+    <button onclick="sl()" style="width:100%;background:rgba(34,197,94,.15);color:#22c55e;border:1px solid rgba(34,197,94,.3);border-radius:10px;padding:11px;font-family:'DM Sans',sans-serif;font-weight:600;font-size:14px;cursor:pointer;">Use Local Storage</button>
+  </div></div>`;
+  window.sl=()=>{ls.s("fc_mode","local");location.reload();};
+}
+function gs(n,t,d){return`<div style="background:#13131a;border:1px solid #1e1e2e;border-radius:14px;padding:16px;margin-bottom:10px;"><div style="font-size:10px;color:#22c55e;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px;">Step ${n}</div><div style="font-size:14px;font-weight:600;margin-bottom:4px;">${t}</div><div style="font-size:12px;color:#64748b;line-height:1.7;">${d}</div></div>`;}
+
+function useLocal(){ls.s("fc_mode","local");bootLocal();}
+function bootLocal(){syncMode="local";entries=ls.g("fc_local")||[];loans=ls.g("fc_loans")||[];startUI("Local");ss("err","Local only");}
+
+async function bootApp(){
+  let uname="";
+  try{const r=await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+token}});if(r.ok){const u=await r.json();uname=u.given_name||u.name||"";}}catch{}
+  if(!sheetId){ss("busy","Setting up...");sheetId=await findOrCreate();if(sheetId)ls.s("fc_sid",sheetId);}
+  if(sheetId){ss("busy","Loading...");await loadSheet();ss("ok","Synced");}
+  syncMode="sheets";startUI(uname);
+}
+
+function startUI(name){
+  document.getElementById("loadingScreen").style.display="none";
+  document.getElementById("loginScreen").style.display="none";
+  document.getElementById("mainApp").style.display="block";
+  document.getElementById("fabWrap").style.display="block";
+  if(name)document.getElementById("uName").textContent=name;
+  const dp=document.getElementById("datePicker");
+  dp.value=selDay;
+  dp.addEventListener("change",e=>{selDay=e.target.value;render();});
+  // Set due date default to 30 days from now
+  const due=new Date();due.setDate(due.getDate()+30);
+  document.getElementById("lDue").value=due.toISOString().slice(0,10);
+  setType("expense");render();
+}
+
+// ── Sheets API ──
+async function shAPI(method,path,body){
+  const r=await fetch("https://sheets.googleapis.com/v4/spreadsheets"+path,{method,headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+  if(!r.ok)throw new Error(r.status);return r.json();
+}
+async function drAPI(method,path){
+  const r=await fetch("https://www.googleapis.com/drive/v3"+path,{method,headers:{Authorization:"Bearer "+token}});
+  if(!r.ok)throw new Error(r.status);return r.json();
+}
+
+async function findOrCreate(){
+  try{
+    const q=encodeURIComponent("name='FlowCash Data' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false");
+    const res=await drAPI("GET",`/files?q=${q}&fields=files(id)`);
+    if(res.files&&res.files.length)return res.files[0].id;
+    const c=await shAPI("POST","",{properties:{title:"FlowCash Data"},sheets:[{properties:{title:"Transactions"}},{properties:{title:"Loans"}}]});
+    const id=c.spreadsheetId;
+    await shAPI("PUT",`/${id}/values/Transactions!A1:G1?valueInputOption=RAW`,{values:[["ID","Date","Type","Amount","Category","Description","Timestamp"]]});
+    await shAPI("PUT",`/${id}/values/Loans!A1:H1?valueInputOption=RAW`,{values:[["ID","Type","Person","Amount","Note","DueDate","Status","CreatedAt"]]});
+    return id;
+  }catch(e){console.error(e);return null;}
+}
+
+async function loadSheet(){
+  try{
+    const r1=await shAPI("GET",`/${sheetId}/values/Transactions!A2:G`);
+    entries=(r1.values||[]).map(r=>({id:r[0],date:r[1],type:r[2],amount:parseFloat(r[3])||0,category:r[4],desc:r[5],time:r[6]})).filter(e=>e.id&&e.date);
+    const r2=await shAPI("GET",`/${sheetId}/values/Loans!A2:H`);
+    loans=(r2.values||[]).map(r=>({id:r[0],loanType:r[1],person:r[2],amount:parseFloat(r[3])||0,note:r[4],due:r[5],status:r[6]||"active",createdAt:r[7]})).filter(l=>l.id);
+  }catch(e){console.error(e);}
+}
+
+async function appendTxRow(e){
+  if(!sheetId)return;
+  await shAPI("POST",`/${sheetId}/values/Transactions!A:G:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{values:[[e.id,e.date,e.type,e.amount,e.category,e.desc,e.time]]});
+}
+async function appendLoanRow(l){
+  if(!sheetId)return;
+  await shAPI("POST",`/${sheetId}/values/Loans!A:H:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{values:[[l.id,l.loanType,l.person,l.amount,l.note,l.due,l.status,l.createdAt]]});
+}
+async function updateLoanStatus(loanId,status){
+  if(!sheetId)return;
+  try{
+    const r=await shAPI("GET",`/${sheetId}/values/Loans!A:A`);
+    const rows=r.values||[];
+    const idx=rows.findIndex(r=>r[0]==loanId);
+    if(idx<0)return;
+    await shAPI("PUT",`/${sheetId}/values/Loans!G${idx+1}?valueInputOption=RAW`,{values:[[status]]});
+  }catch(e){console.error(e);}
+}
+async function deleteTxRow(id){
+  if(!sheetId)return;
+  try{const r=await shAPI("GET",`/${sheetId}/values/Transactions!A:A`);const rows=r.values||[];const idx=rows.findIndex(r=>r[0]==id);if(idx<0)return;await shAPI("PUT",`/${sheetId}/values/Transactions!A${idx+1}:G${idx+1}?valueInputOption=RAW`,{values:[["","","","","","",""]]});}catch(e){console.error(e);}
+}
+async function deleteLoanRow(id){
+  if(!sheetId)return;
+  try{const r=await shAPI("GET",`/${sheetId}/values/Loans!A:A`);const rows=r.values||[];const idx=rows.findIndex(r=>r[0]==id);if(idx<0)return;await shAPI("PUT",`/${sheetId}/values/Loans!A${idx+1}:H${idx+1}?valueInputOption=RAW`,{values:[["","","","","","","",""]]});}catch(e){console.error(e);}
+}
+
+// ── UI ──
+function onFab(){
+  if(activeTab==="loans"){showLoanForm();}
+  else{showForm();}
+}
+
+function setType(t){
+  curType=t;
+  document.getElementById("btnI").className="type-btn"+(t==="income"?" inc-on":"");
+  document.getElementById("btnE").className="type-btn"+(t==="expense"?" exp-on":"");
+  document.getElementById("catSel").innerHTML=(t==="income"?ICATS:ECATS).map(c=>`<option>${c}</option>`).join("");
+}
+function setLoanType(t){
+  curLoanType=t;
+  document.getElementById("lBtnG").className="loan-type-btn"+(t==="give"?" give-on":"");
+  document.getElementById("lBtnT").className="loan-type-btn"+(t==="take"?" take-on":"");
+}
+
+function showForm(){document.getElementById("formCard").style.display="block";document.getElementById("loanForm").style.display="none";document.getElementById("fabWrap").style.display="none";setType("expense");document.getElementById("amtInp").value="";document.getElementById("descInp").value="";setTimeout(()=>document.getElementById("amtInp").focus(),100);}
+function hideForm(){document.getElementById("formCard").style.display="none";document.getElementById("fabWrap").style.display="block";}
+function showLoanForm(){document.getElementById("loanForm").style.display="block";document.getElementById("formCard").style.display="none";document.getElementById("fabWrap").style.display="none";setLoanType("give");document.getElementById("lPerson").value="";document.getElementById("lAmt").value="";document.getElementById("lNote").value="";setTimeout(()=>document.getElementById("lPerson").focus(),100);}
+function hideLoanForm(){document.getElementById("loanForm").style.display="none";document.getElementById("fabWrap").style.display="block";}
+
+function updateFabLabel(){
+  const fab=document.getElementById("mainFab");
+  if(activeTab==="loans"){fab.textContent="+ Add Loan";}
+  else{fab.textContent="+ Add Transaction";}
+}
+
+async function addEntry(){
+  const amt=parseFloat(document.getElementById("amtInp").value);
+  if(!amt||amt<=0){document.getElementById("amtInp").focus();return;}
+  const cat=document.getElementById("catSel").value;
+  const desc=document.getElementById("descInp").value.trim()||cat;
+  const btn=document.getElementById("addBtn");btn.textContent="Saving...";btn.disabled=true;
+  const e={id:Date.now().toString(),date:selDay,type:curType,amount:amt,category:cat,desc,time:new Date().toISOString()};
+  entries.push(e);hideForm();render();
+  if(syncMode==="sheets"&&sheetId){ss("busy","Saving...");try{await appendTxRow(e);ss("ok","Synced ✓");}catch{ss("err","Sync failed");}}
+  else{ls.s("fc_local",entries);}
+  btn.textContent="Add Entry";btn.disabled=false;
+}
+
+async function removeEntry(id){
+  entries=entries.filter(e=>e.id!=id);render();
+  if(syncMode==="sheets"&&sheetId){ss("busy","Removing...");try{await deleteTxRow(id);ss("ok","Synced ✓");}catch{ss("err","Sync failed");}}
+  else{ls.s("fc_local",entries);}
+}
+
+async function addLoan(){
+  const person=document.getElementById("lPerson").value.trim();
+  const amt=parseFloat(document.getElementById("lAmt").value);
+  if(!person){document.getElementById("lPerson").focus();return;}
+  if(!amt||amt<=0){document.getElementById("lAmt").focus();return;}
+  const note=document.getElementById("lNote").value.trim();
+  const due=document.getElementById("lDue").value;
+  const btn=document.getElementById("lAddBtn");btn.textContent="Saving...";btn.disabled=true;
+  const l={id:Date.now().toString(),loanType:curLoanType,person,amount:amt,note,due,status:"active",createdAt:new Date().toISOString()};
+  loans.push(l);hideLoanForm();render();
+  if(syncMode==="sheets"&&sheetId){ss("busy","Saving...");try{await appendLoanRow(l);ss("ok","Synced ✓");}catch{ss("err","Sync failed");}}
+  else{ls.s("fc_loans",loans);}
+  btn.textContent="Add Loan";btn.disabled=false;
+}
+
+async function markReturned(id){
+  const l=loans.find(l=>l.id==id);if(!l)return;
+  l.status="returned";render();
+  if(syncMode==="sheets"&&sheetId){ss("busy","Updating...");try{await updateLoanStatus(id,"returned");ss("ok","Synced ✓");}catch{ss("err","Sync failed");}}
+  else{ls.s("fc_loans",loans);}
+}
+
+async function deleteLoan(id){
+  loans=loans.filter(l=>l.id!=id);render();
+  if(syncMode==="sheets"&&sheetId){ss("busy","Removing...");try{await deleteLoanRow(id);ss("ok","Synced ✓");}catch{ss("err","Sync failed");}}
+  else{ls.s("fc_loans",loans);}
+}
+
+function switchTab(t){
+  activeTab=t;
+  ["entries","loans","charts","week"].forEach(tab=>{
+    const el=document.getElementById("tab-"+tab);
+    el.style.display=tab===t?"block":"none";
+    if(tab===t){el.classList.remove("fade-up");setTimeout(()=>el.classList.add("fade-up"),10);}
+  });
+  document.querySelectorAll(".nav-btn").forEach((b,i)=>b.classList.toggle("active",["entries","loans","charts","week"][i]===t));
+  updateFabLabel();
+  if(t==="charts")renderCharts();
+  if(t==="week")renderWeek();
+}
+
+function dayEntries(){return entries.filter(e=>e.date===selDay);}
+
+function render(){
+  const es=dayEntries();
+  const inc=es.filter(e=>e.type==="income").reduce((s,e)=>s+e.amount,0);
+  const exp=es.filter(e=>e.type==="expense").reduce((s,e)=>s+e.amount,0);
+  const bal=inc-exp;
+  const bel=document.getElementById("balAmt");
+  bel.textContent=fmt(bal);bel.style.color=bal>=0?"#22c55e":"#ef4444";
+  document.getElementById("balDate").textContent=selDay===td()?"Today":selDay;
+  document.getElementById("balBar").style.width=((inc+exp)>0?Math.min(100,(inc/(inc+exp))*100):0)+"%";
+  document.getElementById("incAmt").textContent=fmt(inc);
+  document.getElementById("expAmt").textContent=fmt(exp);
+  document.getElementById("incCnt").textContent=es.filter(e=>e.type==="income").length+" entries";
+  document.getElementById("expCnt").textContent=es.filter(e=>e.type==="expense").length+" entries";
+
+  // Loan metrics (all time, active only)
+  const actLoans=loans.filter(l=>l.status==="active");
+  const lent=actLoans.filter(l=>l.loanType==="give").reduce((s,l)=>s+l.amount,0);
+  const owe=actLoans.filter(l=>l.loanType==="take").reduce((s,l)=>s+l.amount,0);
+  document.getElementById("lentAmt").textContent=fmt(lent);
+  document.getElementById("oweAmt").textContent=fmt(owe);
+  document.getElementById("lentCnt").textContent=actLoans.filter(l=>l.loanType==="give").length+" active";
+  document.getElementById("oweCnt").textContent=actLoans.filter(l=>l.loanType==="take").length+" active";
+
+  // Entries list
+  const list=document.getElementById("entryList");
+  if(!es.length){list.innerHTML=`<div class="empty"><div style="font-size:34px;margin-bottom:10px">💸</div><div style="color:#334155;font-size:13px;line-height:1.7">No entries yet.<br>Tap + to add your first transaction!</div></div>`;}
+  else{list.innerHTML=`<div class="entry-list">${[...es].reverse().map(e=>`<div class="entry-row fade-up"><div class="cat-dot" style="background:${CLR[e.category]||"#64748b"}"></div><div style="flex:1;min-width:0"><div class="entry-name">${e.desc}</div><div class="entry-meta">${e.category} · ${fmtT(e.time)}</div></div><div class="entry-amt" style="color:${e.type==="income"?"#22c55e":"#ef4444"}">${e.type==="income"?"+":"−"}${fmt(e.amount)}</div><button class="del-btn" onclick="removeEntry('${e.id}')">×</button></div>`).join("")}</div>`;}
+
+  // Loans
+  renderLoans();
+
+  if(activeTab==="charts")renderCharts();
+  if(activeTab==="week")renderWeek();
+}
+
+function renderLoans(){
+  const active=loans.filter(l=>l.status==="active");
+  const done=loans.filter(l=>l.status==="returned");
+  const today=td();
+
+  const loanHTML=(l)=>{
+    const isGive=l.loanType==="give";
+    const isDone=l.status==="returned";
+    const overdue=l.due&&l.due<today&&!isDone;
+    const color=isDone?"#22c55e":isGive?"#f97316":"#818cf8";
+    const badge=isDone?"lb-done":isGive?"lb-give":"lb-take";
+    const badgeText=isDone?"Returned":isGive?"I Lent":"I Owe";
+    return`<div class="loan-row fade-up">
+      <div>
+        <span class="loan-badge ${badge}">${badgeText}</span>
+      </div>
+      <div style="flex:1;min-width:0">
+        <div class="loan-person">${l.person}</div>
+        ${l.note?`<div class="loan-note">${l.note}</div>`:""}
+        ${l.due&&!isDone?`<div class="loan-due" style="color:${overdue?"#ef4444":"#f59e0b"}">${overdue?"⚠️ Overdue · ":"Due: "}${fmtDate(l.due)}</div>`:""}
+        ${isDone?`<div class="loan-note" style="color:#22c55e">✓ Settled</div>`:""}
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+        <div class="loan-amt" style="color:${color}">${fmt(l.amount)}</div>
+        <div class="loan-actions">
+          ${!isDone?`<button class="ret-btn" onclick="markReturned('${l.id}')">${isGive?"Got Back":"Returned"}</button>`:""}
+          <button class="loan-del-btn" onclick="deleteLoan('${l.id}')">×</button>
+        </div>
+      </div>
+    </div>`;
+  };
+
+  const totalLent=active.filter(l=>l.loanType==="give").reduce((s,l)=>s+l.amount,0);
+  const totalOwe=active.filter(l=>l.loanType==="take").reduce((s,l)=>s+l.amount,0);
+  const hasSummary=loans.length>0;
+
+  document.getElementById("loanSummary").style.display=hasSummary?"block":"none";
+  if(hasSummary){
+    document.getElementById("lSumGive").textContent=fmt(totalLent);
+    document.getElementById("lSumTake").textContent=fmt(totalOwe);
+    document.getElementById("lSumGiveCnt").textContent=active.filter(l=>l.loanType==="give").length+" pending";
+    document.getElementById("lSumTakeCnt").textContent=active.filter(l=>l.loanType==="take").length+" pending";
+  }
+
+  const aList=document.getElementById("activeLoanList");
+  aList.innerHTML=active.length?active.map(loanHTML).join(""):`<div class="empty"><div style="font-size:28px;margin-bottom:8px">🤝</div><div style="color:#334155;font-size:12px;line-height:1.7">No active loans.<br>Tap + to add a loan.</div></div>`;
+
+  const dSec=document.getElementById("doneLoanSection");
+  dSec.style.display=done.length?"block":"none";
+  if(done.length)document.getElementById("doneLoanList").innerHTML=done.map(loanHTML).join("");
+}
+
+const TT={backgroundColor:"#13131a",borderColor:"#1e1e2e",borderWidth:1,titleFont:{family:"'DM Sans',sans-serif",size:11},bodyFont:{family:"'DM Sans',sans-serif",size:11},titleColor:"#e2e8f0",bodyColor:"#94a3b8"};
+
+function renderCharts(){
+  if(cExp){cExp.destroy();cExp=null;}if(cInc){cInc.destroy();cInc=null;}
+  const es=dayEntries();
+  const hE=es.some(e=>e.type==="expense"),hI=es.some(e=>e.type==="income");
+  document.getElementById("noChart").style.display=(hE||hI)?"none":"block";
+  function pie(type,cid,lid,card){
+    const f=es.filter(e=>e.type===type);const c=document.getElementById(card);
+    if(!f.length){c.style.display="none";return null;}c.style.display="block";
+    const ag={};f.forEach(e=>{ag[e.category]=(ag[e.category]||0)+e.amount;});
+    const lb=Object.keys(ag),vl=Object.values(ag),cl=lb.map(l=>CLR[l]||"#64748b");
+    document.getElementById(lid).innerHTML=lb.map((l,i)=>`<div class="legend-item"><div class="legend-dot" style="background:${cl[i]}"></div>${l}: ${fmt(ag[l])}</div>`).join("");
+    return new Chart(document.getElementById(cid).getContext("2d"),{type:"doughnut",data:{labels:lb,datasets:[{data:vl,backgroundColor:cl,borderColor:"#0a0a0f",borderWidth:3,hoverOffset:5}]},options:{plugins:{legend:{display:false},tooltip:{...TT,callbacks:{label:c=>" "+fmt(c.parsed)}}},cutout:"55%",animation:{duration:400}}});
+  }
+  cExp=pie("expense","expPie","expLeg","expCard");cInc=pie("income","incPie","incLeg","incCard");
+}
+
+function renderWeek(){
+  if(cWeek){cWeek.destroy();cWeek=null;}
+  const days=Array.from({length:7},(_,i)=>{
+    const d=new Date();d.setDate(d.getDate()-(6-i));
+    const k=d.toISOString().slice(0,10);const es=entries.filter(e=>e.date===k);
+    return{label:d.toLocaleDateString("en-US",{weekday:"short"}),income:es.filter(e=>e.type==="income").reduce((s,e)=>s+e.amount,0),expense:es.filter(e=>e.type==="expense").reduce((s,e)=>s+e.amount,0)};
+  });
+  document.getElementById("w7i").textContent=fmt(days.reduce((s,d)=>s+d.income,0));
+  document.getElementById("w7e").textContent=fmt(days.reduce((s,d)=>s+d.expense,0));
+  cWeek=new Chart(document.getElementById("weekBar").getContext("2d"),{
+    type:"bar",
+    data:{labels:days.map(d=>d.label),datasets:[{label:"Income",data:days.map(d=>d.income),backgroundColor:"rgba(34,197,94,.75)",borderRadius:4,borderSkipped:false},{label:"Expense",data:days.map(d=>d.expense),backgroundColor:"rgba(239,68,68,.75)",borderRadius:4,borderSkipped:false}]},
+    options:{plugins:{legend:{display:true,labels:{color:"#64748b",font:{family:"'DM Sans',sans-serif",size:10},boxWidth:8,boxHeight:8,usePointStyle:true}},tooltip:{...TT,callbacks:{label:c=>" "+c.dataset.label+": "+fmt(c.parsed.y)}}},scales:{x:{grid:{color:"rgba(255,255,255,.04)"},ticks:{color:"#475569",font:{family:"'DM Sans',sans-serif",size:10}}},y:{grid:{color:"rgba(255,255,255,.04)"},ticks:{color:"#475569",font:{family:"'DM Sans',sans-serif",size:10},callback:v=>"৳"+v}}},animation:{duration:380}}
+  });
+}
+
+function signOut(){ls.d("fc_tok");ls.d("fc_sid");ls.d("fc_user");token=null;sheetId=null;location.reload();}
+document.addEventListener("keydown",e=>{if(e.key==="Enter"){if(document.getElementById("formCard")?.style.display!=="none")addEntry();if(document.getElementById("loanForm")?.style.display!=="none")addLoan();}});
+</script>
+</body>
+</html>
